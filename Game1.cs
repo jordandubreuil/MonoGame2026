@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Media;
 using Microsoft.Xna.Framework.Audio;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System;
 
 namespace CollisionDetectionExample
 {
@@ -29,12 +30,28 @@ namespace CollisionDetectionExample
         float bgScrollX = 0f;
         float bgScrollSpeed = 100f;
 
+        //resolution and scaling fields
+        const int GameWidth = 800;
+        const int GameHeight = 480;
+
+        private readonly Rectangle gameBounds = new Rectangle(0, 0, GameWidth, GameHeight);
+
+        private RenderTarget2D gameTarget;
+
+
         public Game1()
         {
             _graphics = new GraphicsDeviceManager(this);
             Content.RootDirectory = "Content";
             IsMouseVisible = true;
             Window.Title = "WASD to Move Collsion Example - ESC to Quit";
+
+            DisplayMode display = GraphicsAdapter.DefaultAdapter.CurrentDisplayMode;
+            _graphics.PreferredBackBufferWidth = display.Width;
+            _graphics.PreferredBackBufferHeight = display.Height;
+            _graphics.HardwareModeSwitch = false;
+            _graphics.IsFullScreen = true;
+
         }
 
         protected override void Initialize()
@@ -57,6 +74,10 @@ namespace CollisionDetectionExample
         protected override void LoadContent()
         {
             _spriteBatch = new SpriteBatch(GraphicsDevice);
+
+            //create the render game target
+            gameTarget = new RenderTarget2D(GraphicsDevice, GameWidth, GameHeight);
+
 
             // TODO: use this.Content to load your game content here
            whitePixel = new Texture2D(GraphicsDevice, 1, 1);
@@ -84,12 +105,12 @@ namespace CollisionDetectionExample
                 new SpriteAnimation(idleSheet, 48, 48, 0, 10, 8f),
                 new SpriteAnimation(runSheet, 48, 48, 0, 8, 8f),
                 new SpriteAnimation(deathSheet, 48, 48, 0, 10, 10f, loop: false),
-                hitsToKill: 3, movementType: movementType, waypoints:waypoints)
+                hitsToKill: 3, movementType: movementType, waypoints: waypoints)
                 {
                     Tint = tint,
                     Speed = 85f,
                     DetectionRange = 200f,
-                    MovementArea = GraphicsDevice.Viewport.Bounds
+                    MovementArea = gameBounds
                 };
 
             }
@@ -143,7 +164,7 @@ namespace CollisionDetectionExample
 
             // TODO: Add your update logic here
             float deltaTime = (float)gameTime.ElapsedGameTime.TotalSeconds;
-            player.Update(deltaTime, walls, GraphicsDevice.Viewport.Bounds);
+            player.Update(deltaTime, walls, gameBounds);
             //enemy.Update(deltaTime, player.Bounds, walls);
             foreach(Enemy enemy in enemies)
             {
@@ -169,7 +190,7 @@ namespace CollisionDetectionExample
             //Iterate through bullets backward
             for(int i =  bullets.Count - 1; i >=0; i--)
             {
-                bool hitEnemy = bullets[i].Update(deltaTime, walls, GraphicsDevice.Viewport.Bounds, enemies);
+                bool hitEnemy = bullets[i].Update(deltaTime, walls, gameBounds, enemies);
                 if (hitEnemy)
                 {
                     explosionSound.Play(volume: 0.5f, pitch: 0, pan: 0);
@@ -196,40 +217,47 @@ namespace CollisionDetectionExample
 
         protected override void Draw(GameTime gameTime)
         {
-            GraphicsDevice.Clear(new Color(25,30,40));
+            //First pass render at 800X480
 
-            _spriteBatch.Begin();
-            //Scrolling Background Example
-            float bgX = -bgScrollX;
-            _spriteBatch.Draw(spaceSprite, new Vector2(bgX, 0), Color.White);
+            //Second Pass Render scaled completed image
 
-            if (bgX + spaceSprite.Width < _graphics.PreferredBackBufferWidth)
-            {
-                _spriteBatch.Draw(spaceSprite, new Vector2(bgX + spaceSprite.Width, 0), Color.White);
-            }
 
-            player.Draw(_spriteBatch, whitePixel);
-            //enemy.Draw(_spriteBatch, whitePixel);
-            foreach (Enemy enemy in enemies)
-            {
-                enemy.Draw(_spriteBatch, whitePixel);
-            }
-            //draw the walls
-            foreach (Wall wall in walls)
-            {
-                wall.Draw(_spriteBatch, whitePixel);
-            }
+            //Original render code below =======
+            
+            //GraphicsDevice.Clear(new Color(25,30,40));
 
-            foreach(Bullet bullet in bullets)
-            {
-                bullet.Draw(_spriteBatch, whitePixel);
-            }
+            //_spriteBatch.Begin();
+            ////Scrolling Background Example
+            //float bgX = -bgScrollX;
+            //_spriteBatch.Draw(spaceSprite, new Vector2(bgX, 0), Color.White);
 
-            _spriteBatch.End();
+            //if (bgX + spaceSprite.Width < _graphics.PreferredBackBufferWidth)
+            //{
+            //    _spriteBatch.Draw(spaceSprite, new Vector2(bgX + spaceSprite.Width, 0), Color.White);
+            //}
 
-            // TODO: Add your drawing code here
+            //player.Draw(_spriteBatch, whitePixel);
+            ////enemy.Draw(_spriteBatch, whitePixel);
+            //foreach (Enemy enemy in enemies)
+            //{
+            //    enemy.Draw(_spriteBatch, whitePixel);
+            //}
+            ////draw the walls
+            //foreach (Wall wall in walls)
+            //{
+            //    wall.Draw(_spriteBatch, whitePixel);
+            //}
 
-            base.Draw(gameTime);
+            //foreach(Bullet bullet in bullets)
+            //{
+            //    bullet.Draw(_spriteBatch, whitePixel);
+            //}
+
+            //_spriteBatch.End();
+
+            //// TODO: Add your drawing code here
+
+            //base.Draw(gameTime);
         }
     }
 }
